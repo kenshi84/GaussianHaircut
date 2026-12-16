@@ -1,6 +1,5 @@
 import os
 import sys
-from pyhocon import ConfigFactory
 from pathlib import Path
 
 from PIL import Image
@@ -17,7 +16,6 @@ from pytorch3d.renderer import TexturesVertex, look_at_view_transform
 from pytorch3d.io import load_ply, save_ply, save_obj, load_objs_as_meshes
 
 sys.path.append('../../ext/NeuralHaircut')
-from src.models.dataset import Dataset, MonocularDataset
 from src.utils.geometry import face_vertices
 from NeuS.models.dataset import load_K_Rt_from_P
 
@@ -113,7 +111,8 @@ def main(args):
         mask = cv2.dilate(cv2.imread(f'{args.data_dir}/masks_2/body/{k}.png'), np.ones((5, 5))) / 255. >= 0.5
         mask_head = np.clip(mask.astype('float32') - mask_hair.astype('float32'), 0, 1)
         masks[k] = torch.from_numpy(mask_head)[:, :, 0].cuda()
-        intrinsics, pose = load_K_Rt_from_P(None, cams_all[k].transpose(0, 1)[:3, :4].numpy())
+        # The perspective divide uses clip-space w. The depth row includes the near-plane offset.
+        intrinsics, pose = load_K_Rt_from_P(None, cams_all[k].transpose(0, 1)[[0, 1, 3], :].numpy())
         pose_inv = np.linalg.inv(pose)
         intrinsics_modified = intrinsics.copy()
 

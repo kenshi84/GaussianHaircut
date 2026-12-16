@@ -12,6 +12,7 @@
 import torch
 import numpy as np
 from utils.general_utils import inverse_sigmoid
+from utils.graphics_utils import clamp_view_xy
 from torch import nn
 import torch.nn.functional as F
 import os
@@ -254,13 +255,7 @@ class GaussianModelHair:
         t = (mean[:, None, :] @ viewmatrix[None, :3, :3] + viewmatrix[None, [3], :3])[:, 0]
         tx, ty, tz = t[:, 0], t[:, 1], t[:, 2]
 
-        limx = 1.3 * tan_fovx
-        limy = 1.3 * tan_fovy
-        txtz = tx / tz
-        tytz = ty / tz
-        
-        tx = torch.clamp(txtz, min=-limx, max=limx) * tz
-        ty = torch.clamp(tytz, min=-limy, max=limy) * tz
+        tx, ty = clamp_view_xy(viewpoint_camera, tx, ty, tz, tan_fovx, tan_fovy)
 
         zeros = torch.zeros_like(tz)
 
@@ -411,13 +406,7 @@ class GaussianModelHair:
         t = (mean[:, None, :] @ viewmatrix[None, :3, :3] + viewmatrix[None, [3], :3])[:, 0]
         tx, ty, tz = t[:, 0], t[:, 1], t[:, 2]
 
-        limx = 1.3 * tan_fovx
-        limy = 1.3 * tan_fovy
-        txtz = tx / tz
-        tytz = ty / tz
-        
-        tx = torch.clamp(txtz, min=-limx, max=limx) * tz
-        ty = torch.clamp(tytz, min=-limy, max=limy) * tz
+        tx, ty = clamp_view_xy(viewpoint_camera, tx, ty, tz, tan_fovx, tan_fovy)
 
         zeros = torch.zeros_like(tz)
 

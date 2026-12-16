@@ -24,7 +24,8 @@ class Camera(nn.Module):
                  image, mask_body, mask_hair, orient_angle, orient_conf, depth,
                  image_name, uid,
                  trans=np.array([0.0, 0.0, 0.0]), scale=1.0, data_device = "cuda", white_background = False,
-                 trainable_cameras = False, use_barf = False, trainable_intrinsics = False
+                 trainable_cameras = False, use_barf = False, trainable_intrinsics = False,
+                 cx=None, cy=None
                  ):
         super(Camera, self).__init__()
 
@@ -36,6 +37,9 @@ class Camera(nn.Module):
         self._FoVy = FoVy + torch.zeros(1).cuda()
         self.width = width
         self.height = height
+        # getProjectionMatrix subtracts these offsets in normalized device coordinates.
+        self.offset_x = 0.0 if cx is None else 1.0 - 2.0 * cx / width
+        self.offset_y = 0.0 if cy is None else 1.0 - 2.0 * cy / height
         self.image_name = image_name
         self.trainable_cameras = trainable_cameras
         self.use_barf = use_barf
@@ -75,7 +79,8 @@ class Camera(nn.Module):
             znear=self.znear, 
             zfar=self.zfar, 
             fovX=self._FoVx, 
-            fovY=self._FoVy
+            fovY=self._FoVy,
+            cx=self.offset_x, cy=self.offset_y
         ).transpose(0,1).cuda()
         self._full_proj_transform = (self._world_view_transform.unsqueeze(0).bmm(self._projection_matrix.unsqueeze(0))).squeeze(0)
         self._camera_center = self._world_view_transform.inverse()[3, :3]
@@ -135,7 +140,8 @@ class Camera(nn.Module):
                 znear=self.znear, 
                 zfar=self.zfar, 
                 fovX=self.FoVx, 
-                fovY=self.FoVy
+                fovY=self.FoVy,
+                cx=self.offset_x, cy=self.offset_y
             ).transpose(0,1)
         return self._projection_matrix
 
@@ -154,6 +160,8 @@ class Camera(nn.Module):
             return self._camera_center
 
 class MiniCam:
+    offset_x = offset_y = 0.0
+
     def __init__(self, width, height, fovy, fovx, znear, zfar, world_view_transform, full_proj_transform):
         self.image_width = width
         self.image_height = height    

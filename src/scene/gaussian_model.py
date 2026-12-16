@@ -19,7 +19,7 @@ from utils.system_utils import mkdir_p
 from plyfile import PlyData, PlyElement
 from utils.sh_utils import RGB2SH
 from simple_knn._C import distCUDA2
-from utils.graphics_utils import BasicPointCloud
+from utils.graphics_utils import BasicPointCloud, clamp_view_xy
 from utils.general_utils import strip_symmetric, build_rotation
 import math
 
@@ -266,13 +266,7 @@ class GaussianModel:
         xyz_view = (mean[:, None, :] @ viewmatrix[None, :3, :3] + viewmatrix[None, [3], :3])[:, 0]
         tx, ty, tz = xyz_view[:, 0], xyz_view[:, 1], xyz_view[:, 2]
 
-        limx = 1.3 * tan_fovx
-        limy = 1.3 * tan_fovy
-        txtz = tx / tz
-        tytz = ty / tz
-        
-        tx = torch.clamp(txtz, min=-limx, max=limx) * tz
-        ty = torch.clamp(tytz, min=-limy, max=limy) * tz
+        tx, ty = clamp_view_xy(viewpoint_camera, tx, ty, tz, tan_fovx, tan_fovy)
 
         zeros = torch.zeros_like(tz)
 
@@ -358,13 +352,7 @@ class GaussianModel:
         t = (mean[:, None, :] @ viewmatrix[None, :3, :3] + viewmatrix[None, [3], :3])[:, 0]
         tx, ty, tz = t[:, 0], t[:, 1], t[:, 2]
 
-        limx = 1.3 * tan_fovx
-        limy = 1.3 * tan_fovy
-        txtz = tx / tz
-        tytz = ty / tz
-        
-        tx = torch.clamp(txtz, min=-limx, max=limx) * tz
-        ty = torch.clamp(tytz, min=-limy, max=limy) * tz
+        tx, ty = clamp_view_xy(viewpoint_camera, tx, ty, tz, tan_fovx, tan_fovy)
 
         zeros = torch.zeros_like(tz)
 

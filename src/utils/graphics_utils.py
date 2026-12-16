@@ -57,7 +57,7 @@ def getProjectionMatrix(znear, zfar, fovX, fovY, cx=0, cy=0):
     right = tanHalfFovX * znear
     left = -right
     
-    P = torch.zeros(4, 4, device="cuda")
+    P = torch.zeros(4, 4, device=fovX.device)
 
     z_sign = 1.0
     
@@ -70,6 +70,12 @@ def getProjectionMatrix(znear, zfar, fovX, fovY, cx=0, cy=0):
     P[2, 3] = -(zfar * znear) / (zfar - znear)
     
     return P
+
+def clamp_view_xy(camera, tx, ty, tz, tan_fovx, tan_fovy):
+    # Bound the projection Jacobian around the image center for off-axis crops.
+    x = torch.clamp(tx / tz, (camera.offset_x - 1.3) * tan_fovx, (camera.offset_x + 1.3) * tan_fovx)
+    y = torch.clamp(ty / tz, (camera.offset_y - 1.3) * tan_fovy, (camera.offset_y + 1.3) * tan_fovy)
+    return x * tz, y * tz
 
 def fov2focal(fov, pixels):
     if isinstance(fov, torch.Tensor):
