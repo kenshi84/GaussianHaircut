@@ -9,6 +9,7 @@ ext/pytorch3d
 ext/kaolin
 ext/PIXIE
 ext/diff_gaussian_rasterization_hair/third_party
+ext/simple-knn/
 
 # Visual Studio Code files
 .vscode
